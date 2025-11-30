@@ -1,0 +1,28 @@
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Node (if using for tooling)
+node_modules/
+npm-debug.log
+yarn-error.log
+
+# Build outputs
+dist/
+build/
+*.tgz
+
+# Local development
+.env
+.env.local
+*.local
+
+# Temporary files
+*.tmp
+*.temp
+*~

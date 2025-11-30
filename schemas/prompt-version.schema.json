@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://promptoria.dev/schemas/prompt-version.schema.json",
+  "title": "PromptVersion",
+  "description": "An immutable snapshot of prompt content",
+  "type": "object",
+  "required": ["id", "version", "content", "validUntil", "hash", "promptoriaSignature", "status"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Unique identifier"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Sequential version number"
+    },
+    "content": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The actual prompt text"
+    },
+    "validFrom": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Start of validity window (inclusive)"
+    },
+    "validUntil": {
+      "type": "string",
+      "format": "date-time",
+      "description": "End of validity window (exclusive)"
+    },
+    "hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$",
+      "description": "SHA-256 hex digest of content"
+    },
+    "promptoriaSignature": {
+      "type": "string",
+      "description": "Platform JWS signature (RS256)"
+    },
+    "userSignature": {
+      "type": ["string", "null"],
+      "description": "Optional user/publisher signature"
+    },
+    "status": {
+      "$ref": "#/$defs/VersionStatus"
+    }
+  },
+  "$defs": {
+    "VersionStatus": {
+      "type": "string",
+      "enum": ["DRAFT", "PUBLISHED", "ARCHIVED"],
+      "description": "Version lifecycle status"
+    }
+  }
+}

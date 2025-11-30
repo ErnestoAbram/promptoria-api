@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://promptoria.dev/schemas/jwks.schema.json",
+  "title": "JWKS",
+  "description": "JSON Web Key Set for signature verification (RFC 7517)",
+  "type": "object",
+  "required": ["keys"],
+  "properties": {
+    "keys": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/JwkKey"
+      },
+      "description": "Array of JSON Web Keys"
+    }
+  },
+  "$defs": {
+    "JwkKey": {
+      "type": "object",
+      "required": ["kty", "kid", "alg"],
+      "properties": {
+        "kty": {
+          "type": "string",
+          "enum": ["RSA", "EC"],
+          "description": "Key type"
+        },
+        "kid": {
+          "type": "string",
+          "description": "Key ID"
+        },
+        "alg": {
+          "type": "string",
+          "enum": ["RS256", "RS384", "RS512", "ES256", "ES384", "ES512"],
+          "description": "Algorithm"
+        },
+        "use": {
+          "type": "string",
+          "enum": ["sig", "enc"],
+          "description": "Key use"
+        },
+        "n": {
+          "type": "string",
+          "description": "RSA modulus (Base64url)"
+        },
+        "e": {
+          "type": "string",
+          "description": "RSA exponent (Base64url)"
+        },
+        "x": {
+          "type": "string",
+          "description": "EC x coordinate (Base64url)"
+        },
+        "y": {
+          "type": "string",
+          "description": "EC y coordinate (Base64url)"
+        },
+        "crv": {
+          "type": "string",
+          "description": "EC curve name"
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "keys": [
+        {
+          "kty": "RSA",
+          "kid": "platform-key-1",
+          "alg": "RS256",
+          "use": "sig",
+          "n": "0vx7agoebGcQSuuPiLJXZptN9nndrQmbXEps2aiAFbWhM78LhWx4cbbfAAtVT86zwu1RK7aPFFxuhDR1L6tSoc_BJECPebWKRXjBZCiFV4n3oknjhMstn64tZ_2W-5JsGY4Hc5n9yBXArwl93lqt7_RN5w6Cf0h4QyQ5v-65YGjQR0_FDW2QvzqY368QQMicAtaSqzs8KJZgnYb9c7d0zgdAZHzu6qMQvRL5hajrn1n91CbOpbISD08qNLyrdkt-bFTWhAI4vMQFh6WeZu0fM4lFd2NcRwr3XPksINHaQ-G_xBniIqbw0Ls1jF44-csFCur-kEgU8awapJzKnqDKgw",
+          "e": "AQAB"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,698 @@
+openapi: 3.0.3
+info:
+  title: Promptoria API
+  description: |
+    A standard API for secure management, versioning, and verification of AI prompts.
+
+    ## Features
+    - Prompt lifecycle management (CRUD)
+    - Version control with temporal validity
+    - Cryptographic verification (SHA-256 + JWS)
+    - Public key distribution (JWKS)
+    - Role-based categorization
+
+    ## Authentication
+    Protected endpoints require JWT Bearer authentication:
+    ```
+    Authorization: Bearer <token>
+    ```
+  version: 0.1.0-draft
+  license:
+    name: Apache 2.0
+    url: https://www.apache.org/licenses/LICENSE-2.0
+  contact:
+    name: Promptoria Contributors
+    url: https://github.com/promptoria/prompts-api
+
+servers:
+  - url: https://api.promptoria.example.com/v1
+    description: Production server
+  - url: http://localhost:8080/v1
+    description: Development server
+
+tags:
+  - name: Authentication
+    description: Authentication endpoints
+  - name: Prompts
+    description: Prompt management (authenticated)
+  - name: Public
+    description: Public endpoints (no authentication)
+  - name: Health
+    description: Service health
+
+paths:
+  /api/auth/login:
+    post:
+      tags:
+        - Authentication
+      summary: Authenticate user
+      description: Authenticate with email and password to obtain JWT access token
+      operationId: login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Authentication successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '401':
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit exceeded
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+              description: Seconds to wait before retry
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/prompts:
+    get:
+      tags:
+        - Prompts
+      summary: List prompts
+      description: List all prompts visible to the authenticated user
+      operationId: listPrompts
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          description: Filter by status
+          schema:
+            type: string
+            enum: [ACTIVE, INACTIVE, DEPRECATED, all]
+        - name: name
+          in: query
+          description: Filter by name (contains)
+          schema:
+            type: string
+        - name: role
+          in: query
+          description: Filter by role
+          schema:
+            $ref: '#/components/schemas/PromptRole'
+        - name: responsible
+          in: query
+          description: Filter by responsible (contains)
+          schema:
+            type: string
+        - name: ids
+          in: query
+          description: Filter by specific UUIDs
+          schema:
+            type: array
+            items:
+              type: string
+              format: uuid
+      responses:
+        '200':
+          description: List of prompts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PromptDTO'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    post:
+      tags:
+        - Prompts
+      summary: Create prompt
+      description: Create a new prompt with an initial version
+      operationId: createPrompt
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PromptCreateRequest'
+      responses:
+        '201':
+          description: Prompt created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PromptDTO'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Duplicate name
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/prompts/{id}:
+    put:
+      tags:
+        - Prompts
+      summary: Update prompt
+      description: Update prompt metadata (not content)
+      operationId: updatePrompt
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PromptUpdateRequest'
+      responses:
+        '200':
+          description: Prompt updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PromptDTO'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Prompt not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/prompts/{id}/status:
+    patch:
+      tags:
+        - Prompts
+      summary: Change prompt status
+      description: Change prompt status with mandatory audit reason
+      operationId: changePromptStatus
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StatusChangeRequest'
+      responses:
+        '200':
+          description: Status changed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PromptDTO'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Prompt not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/prompts/{id}/versions:
+    post:
+      tags:
+        - Prompts
+      summary: Create new version
+      description: Create a new version, replacing the current one
+      operationId: createVersion
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VersionCreateRequest'
+      responses:
+        '200':
+          description: Version created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PromptDTO'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Prompt not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/public/prompts/{id}:
+    get:
+      tags:
+        - Public
+      summary: Get published prompt
+      description: Retrieve a published prompt with cryptographic signatures for verification
+      operationId: getPublishedPrompt
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Published prompt
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublishedPromptDTO'
+        '404':
+          description: Prompt not found or not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Rate limit exceeded
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/public/keys/jwks.json:
+    get:
+      tags:
+        - Public
+      summary: Get public keys
+      description: Retrieve platform public keys for signature verification (RFC 7517)
+      operationId: getJwks
+      responses:
+        '200':
+          description: JSON Web Key Set
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JwksResponse'
+
+  /api/public/config/prompts:
+    get:
+      tags:
+        - Public
+      summary: Get prompt constraints
+      description: Get configuration and constraints for prompts
+      operationId: getPromptConfig
+      responses:
+        '200':
+          description: Prompt configuration
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PromptConfigResponse'
+
+  /health:
+    get:
+      tags:
+        - Health
+      summary: Health check
+      description: Service health check endpoint
+      operationId: healthCheck
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT access token obtained from /api/auth/login
+
+  schemas:
+    # Authentication
+    LoginRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+          example: user@example.com
+        password:
+          type: string
+          format: password
+          minLength: 8
+
+    LoginResponse:
+      type: object
+      properties:
+        accessToken:
+          type: string
+          description: JWT access token
+        expiresIn:
+          type: integer
+          description: Token lifetime in seconds
+          example: 86400
+
+    # Prompt DTOs
+    PromptDTO:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: customer-support-agent
+        description:
+          type: string
+        status:
+          $ref: '#/components/schemas/PromptStatus'
+        role:
+          $ref: '#/components/schemas/PromptRole'
+        responsible:
+          type: string
+          example: ai-team@example.com
+        current:
+          $ref: '#/components/schemas/VersionSummaryDTO'
+        metadata:
+          type: object
+          additionalProperties:
+            type: string
+        recommendedModel:
+          type: string
+          example: claude-3-sonnet
+        ownerUserId:
+          type: string
+
+    VersionSummaryDTO:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        version:
+          type: integer
+        validFrom:
+          type: string
+          format: date-time
+        validUntil:
+          type: string
+          format: date-time
+
+    PublishedPromptDTO:
+      type: object
+      properties:
+        content:
+          type: string
+          description: The prompt text content
+        hash:
+          type: string
+          description: SHA-256 hex digest of content
+          example: a3f2b8c9d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1
+        promptoriaSignature:
+          type: string
+          description: Platform JWS signature (RS256)
+        userSignature:
+          type: string
+          nullable: true
+          description: Optional user signature
+
+    # Request schemas
+    PromptCreateRequest:
+      type: object
+      required:
+        - name
+        - initialVersion
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+        description:
+          type: string
+          maxLength: 1000
+        responsible:
+          type: string
+          maxLength: 255
+        status:
+          $ref: '#/components/schemas/PromptStatus'
+        role:
+          $ref: '#/components/schemas/PromptRole'
+        recommendedModel:
+          type: string
+        metadata:
+          type: object
+          additionalProperties:
+            type: string
+        initialVersion:
+          $ref: '#/components/schemas/InitialVersionRequest'
+
+    InitialVersionRequest:
+      type: object
+      required:
+        - content
+        - validUntil
+      properties:
+        content:
+          type: string
+          minLength: 1
+        validFrom:
+          type: string
+          format: date-time
+        validUntil:
+          type: string
+          format: date-time
+
+    PromptUpdateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+        description:
+          type: string
+          maxLength: 1000
+        responsible:
+          type: string
+        role:
+          $ref: '#/components/schemas/PromptRole'
+        recommendedModel:
+          type: string
+        metadata:
+          type: object
+          additionalProperties:
+            type: string
+
+    StatusChangeRequest:
+      type: object
+      required:
+        - status
+        - reason
+      properties:
+        status:
+          $ref: '#/components/schemas/PromptStatus'
+        reason:
+          type: string
+          minLength: 1
+          description: Audit reason for the status change
+
+    VersionCreateRequest:
+      type: object
+      required:
+        - content
+        - validUntil
+      properties:
+        content:
+          type: string
+          minLength: 1
+        validFrom:
+          type: string
+          format: date-time
+        validUntil:
+          type: string
+          format: date-time
+
+    # Enums
+    PromptStatus:
+      type: string
+      enum:
+        - ACTIVE
+        - INACTIVE
+        - DEPRECATED
+      description: |
+        - ACTIVE: Prompt is active and can be published
+        - INACTIVE: Prompt is temporarily disabled
+        - DEPRECATED: Prompt is marked for removal
+
+    PromptRole:
+      type: string
+      enum:
+        - SYSTEM
+        - USER
+        - ASSISTANT
+        - TOOL
+      description: LLM message role hint
+
+    # Public key schemas
+    JwksResponse:
+      type: object
+      properties:
+        keys:
+          type: array
+          items:
+            $ref: '#/components/schemas/JwkKey'
+
+    JwkKey:
+      type: object
+      properties:
+        kty:
+          type: string
+          example: RSA
+        kid:
+          type: string
+          example: platform-key-1
+        alg:
+          type: string
+          example: RS256
+        n:
+          type: string
+          description: RSA public key modulus (Base64url)
+        e:
+          type: string
+          description: RSA public key exponent (Base64url)
+          example: AQAB
+
+    # Config schemas
+    PromptConfigResponse:
+      type: object
+      properties:
+        maxContentLength:
+          type: integer
+          example: 100000
+        maxNameLength:
+          type: integer
+          example: 255
+        maxDescriptionLength:
+          type: integer
+          example: 1000
+        supportedRoles:
+          type: array
+          items:
+            $ref: '#/components/schemas/PromptRole'
+        supportedStatuses:
+          type: array
+          items:
+            $ref: '#/components/schemas/PromptStatus'
+
+    # Health
+    HealthResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          example: UP
+        timestamp:
+          type: string
+          format: date-time
+
+    # Error
+    ErrorResponse:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
+          description: Human-readable error message
+        code:
+          type: string
+          description: Machine-readable error code
+        details:
+          type: object
+          additionalProperties: true
+          description: Additional error details

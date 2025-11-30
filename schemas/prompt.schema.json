@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://promptoria.dev/schemas/prompt.schema.json",
+  "title": "Prompt",
+  "description": "A managed AI prompt with versioning and cryptographic verification",
+  "type": "object",
+  "required": ["id", "name", "status", "currentVersionId", "ownerType", "ownerId"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Unique identifier"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255,
+      "description": "Human-readable name (unique per owner)"
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Detailed description"
+    },
+    "responsible": {
+      "type": "string",
+      "maxLength": 255,
+      "description": "Contact or team responsible"
+    },
+    "status": {
+      "$ref": "#/$defs/PromptStatus"
+    },
+    "role": {
+      "$ref": "#/$defs/PromptRole"
+    },
+    "currentVersionId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Reference to active version"
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "Extensible key-value pairs"
+    },
+    "recommendedModel": {
+      "type": "string",
+      "description": "Suggested AI model identifier"
+    },
+    "ownerType": {
+      "$ref": "#/$defs/OwnerType"
+    },
+    "ownerId": {
+      "type": "string",
+      "description": "Owner identifier"
+    }
+  },
+  "$defs": {
+    "PromptStatus": {
+      "type": "string",
+      "enum": ["ACTIVE", "INACTIVE", "DEPRECATED"],
+      "description": "Prompt lifecycle status"
+    },
+    "PromptRole": {
+      "type": "string",
+      "enum": ["SYSTEM", "USER", "ASSISTANT", "TOOL"],
+      "description": "LLM message role hint"
+    },
+    "OwnerType": {
+      "type": "string",
+      "enum": ["USER", "PROJECT"],
+      "description": "Type of owner"
+    }
+  }
+}

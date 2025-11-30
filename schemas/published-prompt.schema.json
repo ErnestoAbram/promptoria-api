@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://promptoria.dev/schemas/published-prompt.schema.json",
+  "title": "PublishedPrompt",
+  "description": "A published prompt with cryptographic signatures for verification",
+  "type": "object",
+  "required": ["content", "hash", "promptoriaSignature"],
+  "properties": {
+    "content": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The prompt text content"
+    },
+    "hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$",
+      "description": "SHA-256 hex digest of content"
+    },
+    "promptoriaSignature": {
+      "type": "string",
+      "description": "Platform JWS signature (RS256)"
+    },
+    "userSignature": {
+      "type": ["string", "null"],
+      "description": "Optional user signature"
+    }
+  },
+  "examples": [
+    {
+      "content": "You are a helpful customer support agent. Be concise and professional.",
+      "hash": "a3f2b8c9d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1",
+      "promptoriaSignature": "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6InBsYXRmb3JtLWtleS0xIn0...",
+      "userSignature": null
+    }
+  ]
+}
