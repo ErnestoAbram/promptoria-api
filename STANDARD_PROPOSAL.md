@@ -785,8 +785,6 @@ All Level 2 requirements, plus:
 | EXT-1 | Support user signatures |
 | EXT-2 | Implement version history endpoint |
 | EXT-3 | Implement audit log endpoint |
-| EXT-4 | Support OAuth2/OIDC authentication |
-| EXT-5 | Provide webhooks for events |
 
 ---
 
@@ -794,7 +792,18 @@ All Level 2 requirements, plus:
 
 The following areas are identified for future standardization:
 
-### 11.1 Planned Extensions
+### 11.1 Desirable Extensions
+
+The following features are desirable for mature implementations but are not required for any conformance level:
+
+| Feature | Description | Benefit |
+|---------|-------------|---------|
+| OAuth2/OIDC | Support for OAuth 2.0 and OpenID Connect authentication | Enterprise SSO integration, standardized auth flows |
+| Webhooks | Event notifications for prompt changes (create, update, publish, deprecate) | Real-time integrations, CI/CD pipelines, audit systems |
+
+These MAY be implemented by platforms seeking to provide enhanced enterprise capabilities.
+
+### 11.2 Planned Extensions
 
 1. **Prompt Templates**: Standard syntax for variables (`{{variable}}`)
 2. **Prompt Chains**: Linking prompts in sequences
@@ -802,7 +811,7 @@ The following areas are identified for future standardization:
 4. **Approval Workflows**: Multi-stage publishing pipeline
 5. **Import/Export**: Standard format for prompt portability
 
-### 11.2 Under Discussion
+### 11.3 Under Discussion
 
 1. **GraphQL API**: Alternative query interface
 2. **Real-time Updates**: WebSocket/SSE for prompt changes
